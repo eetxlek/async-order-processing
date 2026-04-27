@@ -1,0 +1,18 @@
+venv/
+__pycache__/
+*.pyc
+.env
+
+# RabbitMQ data (evita subir basura)
+rabbitmq_data/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

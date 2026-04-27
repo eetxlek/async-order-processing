@@ -1,0 +1,46 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    user: rabbitmq
+    ports:
+      - "5672:5672"    # AMQP — conexión del consumidor
+      - "15672:15672"  # Management UI — http://localhost:15672
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    #volumes:
+     # - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  gateway:
+    build: .
+    command: uvicorn adapters.gateway.gateway_api:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      API_KEY: clave-local-dev
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  consumer:
+    build: .   # contexto sigue siendo raiz
+    command: python adapters/rabbit_consumer.py
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      PREFETCH_COUNT: 2        # Mensajes en paralelo por instancia
+      MAX_REINTENTOS: 4
+    depends_on:
+      rabbitmq:
+        condition: service_healthy  # no arranca service hasta que rabbit este listo
+    deploy:
+      replicas: 2              # Dos instancias compitiendo por la misma cola
+
+volumes:
+  rabbitmq_data:

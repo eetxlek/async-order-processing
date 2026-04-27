@@ -1,0 +1,7 @@
+pika
+pytest
+
+fastapi
+uvicorn
+pydantic
+httpx  # para tests del gateway
